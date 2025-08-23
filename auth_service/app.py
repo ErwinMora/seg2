@@ -8,6 +8,7 @@ from db import get_collection
 
 load_dotenv()
 
+PORT = int(os.getenv('PORT'))
 FRONTEND_URL = os.getenv('FRONTEND_URL')
 
 app = Flask(__name__)
@@ -77,4 +78,4 @@ def login():
 
 
 if __name__ == '__main__':
-    app.run(port=5001, debug=True)
+    app.run(host='0.0.0.0', port=PORT)

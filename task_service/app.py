@@ -3,12 +3,12 @@ from db import init_db, get_collection
 from dotenv import load_dotenv
 from bson import ObjectId
 from bson.errors import InvalidId
-#import os
+import os
 
 app = Flask(__name__)
 
 load_dotenv()
-#PORT = int(os.getenv('PORT', 5003))
+PORT = int(os.getenv('PORT'))
 
 # Inicializar conexión a la DB
 init_db()
@@ -92,7 +92,7 @@ def delete_task(task_id):
 
 
 if __name__ == '__main__':
-    app.run(port=5003, debug=True)
+    app.run(host='0.0.0.0', port=PORT)
 
 
 """

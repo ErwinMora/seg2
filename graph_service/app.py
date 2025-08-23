@@ -7,7 +7,7 @@ import pandas as pd
 
 load_dotenv()
 
-#PORT = int(os.getenv('PORT'))
+PORT = int(os.getenv('PORT'))
 FRONTEND_URL = os.getenv('FRONTEND_URL')
 MONGO_DB_URL = os.getenv('MONGO_DB_URL')
 MONGO_DB = os.getenv('MONGO_DB')
@@ -59,4 +59,4 @@ def get_log_metrics():
     return jsonify(metrics)
 
 if __name__ == '__main__':
-    app.run(port=5004, debug=True)
+    app.run(host='0.0.0.0', port=PORT)

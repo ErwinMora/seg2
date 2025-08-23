@@ -7,7 +7,7 @@ from middleware.logger_hybrid import before_request, after_request
 
 load_dotenv()
 
-#PORT = int(os.getenv('PORT'))
+PORT = int(os.getenv('PORT'))
 # URLs de microservicios
 AUTH_SERVICE_URL = os.getenv('AUTH_SERVICE_URL')
 USER_SERVICE_URL = os.getenv('USER_SERVICE_URL')
@@ -68,4 +68,4 @@ def graph_proxy(path):
     return proxy_request(GRAPH_SERVICE_URL, path)
 
 if __name__ == '__main__':
-    app.run(port=5000, debug=True)
+    app.run(host='0.0.0.0', port=PORT)

@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-MONGO_URI = os.getenv("MONGO_DB_URL")
+MONGO_URL = os.getenv("MONGO_DB_URL")
 MONGO_DB_NAME = os.getenv("MONGO_DB_USER")           
 MONGO_COLLECTION_NAME = os.getenv("MONGO_COLLECTION_USER")
 
@@ -14,7 +14,7 @@ collection = None
 
 def init_db():
     global client, db, collection
-    client = MongoClient(MONGO_URI)
+    client = MongoClient(MONGO_URL)
     db = client.get_database(MONGO_DB_NAME)
     collection = db.get_collection(MONGO_COLLECTION_NAME)
 

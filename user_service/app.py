@@ -7,7 +7,7 @@ from bson import ObjectId
 app = Flask(__name__)
 
 load_dotenv()
-PORT = int(os.getenv('PORT', 5002))
+PORT = int(os.getenv('PORT'))
 
 # Inicializar conexión con MongoDB
 init_db()
@@ -80,4 +80,4 @@ def delete_user(user_id):
 
 
 if __name__ == '__main__':
-    app.run(port=PORT, debug=True)
+    app.run(host='0.0.0.0', port=PORT)
