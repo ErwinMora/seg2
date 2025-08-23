@@ -1,0 +1,71 @@
+from flask import Flask, request, jsonify, Response
+from flask_cors import CORS
+import requests
+import os
+from dotenv import load_dotenv
+from middleware.logger_hybrid import before_request, after_request
+
+load_dotenv()
+
+#PORT = int(os.getenv('PORT'))
+# URLs de microservicios
+AUTH_SERVICE_URL = os.getenv('AUTH_SERVICE_URL')
+USER_SERVICE_URL = os.getenv('USER_SERVICE_URL')
+TASK_SERVICE_URL = os.getenv('TASK_SERVICE_URL')
+GRAPH_SERVICE_URL = os.getenv('GRAPH_SERVICE_URL')
+
+app = Flask(__name__)
+
+# CORS global: aceptar todo
+CORS(app, resources={r"/*": {"origins": "*"}}, supports_credentials=True)
+
+# Middleware
+def before_request_wrapper():
+    if request.method == "OPTIONS":
+        return Response(status=200)
+    return before_request()
+
+app.before_request(before_request_wrapper)
+app.after_request(after_request)
+
+# Proxy para microservicios
+def proxy_request(service_url, path):
+    url = f"{service_url}/{path}"
+    headers = {key: value for key, value in request.headers if key.lower() != 'host'}
+    data = request.get_json(silent=True) if request.is_json else None
+
+    try:
+        resp = requests.request(
+            method=request.method,
+            url=url,
+            headers=headers,
+            json=data,
+            params=request.args
+        )
+        response = Response(resp.content, resp.status_code)
+        for key, value in resp.headers.items():
+            if key.lower() != 'content-encoding':
+                response.headers[key] = value
+        return response
+    except requests.exceptions.RequestException as e:
+        return jsonify({"error": f"Error al contactar con el servicio: {str(e)}"}), 502
+
+# Rutas proxy (solo métodos normales; OPTIONS se maneja globalmente)
+@app.route('/auth/<path:path>', methods=['GET', 'POST', 'PUT', 'DELETE'])
+def auth_proxy(path):
+    return proxy_request(AUTH_SERVICE_URL, path)
+
+@app.route('/user/<path:path>', methods=['GET', 'POST', 'PUT', 'DELETE'])
+def user_proxy(path):
+    return proxy_request(USER_SERVICE_URL, path)
+
+@app.route('/task/<path:path>', methods=['GET', 'POST', 'PUT', 'DELETE'])
+def task_proxy(path):
+    return proxy_request(TASK_SERVICE_URL, path)
+
+@app.route('/graph/<path:path>', methods=['GET', 'POST', 'PUT', 'DELETE'])
+def graph_proxy(path):
+    return proxy_request(GRAPH_SERVICE_URL, path)
+
+if __name__ == '__main__':
+    app.run(port=5000, debug=True)
