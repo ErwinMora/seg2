@@ -4,6 +4,7 @@ import requests
 import os
 from dotenv import load_dotenv
 from middleware.logger_hybrid import before_request, after_request
+from middleware.rate_limit import limiter
 
 load_dotenv()
 

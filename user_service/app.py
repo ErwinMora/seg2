@@ -9,11 +9,11 @@ app = Flask(__name__)
 load_dotenv()
 PORT = int(os.getenv('PORT'))
 
-# Inicializar conexión con MongoDB
 init_db()
 
-# --- Rutas de usuarios ---
+
 @app.route('/users', methods=['GET'])
+
 def get_users():
     users_col = get_collection()
     users = list(users_col.find({}, {"username": 1}))
