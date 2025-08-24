@@ -34,9 +34,9 @@ app.after_request(after_request)
 def proxy_request(service_url, path):
     url = f"{service_url}/{path}"
     headers = {key: value for key, value in request.headers if key.lower() != 'host'}
-    data = request.get_json(silent=True) if request.is_json else None
-
-    try:
+    
+    if request.is_json:
+        data = request.get_json()
         resp = requests.request(
             method=request.method,
             url=url,
@@ -44,13 +44,41 @@ def proxy_request(service_url, path):
             json=data,
             params=request.args
         )
-        response = Response(resp.content, resp.status_code)
-        for key, value in resp.headers.items():
-            if key.lower() != 'content-encoding':
-                response.headers[key] = value
-        return response
-    except requests.exceptions.RequestException as e:
-        return jsonify({"error": f"Error al contactar con el servicio: {str(e)}"}), 502
+    else:
+        resp = requests.request(
+            method=request.method,
+            url=url,
+            headers=headers,
+            data=request.data,
+            params=request.args
+        )
+
+    response = Response(resp.content, resp.status_code)
+    for key, value in resp.headers.items():
+        if key.lower() not in ['content-encoding', 'transfer-encoding', 'content-length']:
+            response.headers[key] = value
+    return response
+
+# def proxy_request(service_url, path):
+#     url = f"{service_url}/{path}"
+#     headers = {key: value for key, value in request.headers if key.lower() != 'host'}
+#     data = request.get_json(silent=True) if request.is_json else None
+# 
+#     try:
+#         resp = requests.request(
+#             method=request.method,
+#             url=url,
+#             headers=headers,
+#             json=data,
+#             params=request.args
+#         )
+#         response = Response(resp.content, resp.status_code)
+#         for key, value in resp.headers.items():
+#             if key.lower() != 'content-encoding':
+#                 response.headers[key] = value
+#         return response
+#     except requests.exceptions.RequestException as e:
+#         return jsonify({"error": f"Error al contactar con el servicio: {str(e)}"}), 502
 
 # Rutas proxy (solo métodos normales; OPTIONS se maneja globalmente)
 @app.route('/auth/<path:path>', methods=['GET', 'POST', 'PUT', 'DELETE'])
