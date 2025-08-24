@@ -10,6 +10,7 @@ load_dotenv()
 
 PORT = int(os.getenv('PORT'))
 # URLs de microservicios
+FRONTEND_URL = os.getenv('FRONTEND_URL', '*')
 AUTH_SERVICE_URL = os.getenv('AUTH_SERVICE_URL')
 USER_SERVICE_URL = os.getenv('USER_SERVICE_URL')
 TASK_SERVICE_URL = os.getenv('TASK_SERVICE_URL')
@@ -18,7 +19,7 @@ GRAPH_SERVICE_URL = os.getenv('GRAPH_SERVICE_URL')
 app = Flask(__name__)
 
 # CORS global: aceptar todo
-CORS(app, resources={r"/*": {"origins": "*"}}, supports_credentials=True)
+CORS(app, resources={r"/*": {"origins": FRONTEND_URL}}, supports_credentials=True)
 
 # Middleware
 def before_request_wrapper():
