@@ -59,11 +59,29 @@ def proxy_request(service_url, path):
             params=request.args
         )
 
-    response = Response(resp.content, resp.status_code)
-    for key, value in resp.headers.items():
-        if key.lower() not in ['content-encoding', 'transfer-encoding', 'content-length']:
-            response.headers[key] = value
-    return response
+    try:
+        if 'application/json' in resp.headers.get('content-type', ''):
+            response = Response(
+                resp.text, 
+                resp.status_code,
+                content_type='application/json; charset=utf-8'
+            )
+        else:
+            response = Response(resp.content, resp.status_code)
+            
+        # Copiar headers excepto los problemáticos
+        for key, value in resp.headers.items():
+            if key.lower() not in ['content-encoding', 'transfer-encoding', 'content-length']:
+                response.headers[key] = value
+                
+        # Asegurar CORS headers
+        response.headers['Access-Control-Allow-Origin'] = FRONTEND_URL
+        response.headers['Access-Control-Allow-Credentials'] = 'true'
+        
+        return response
+        
+    except Exception as e:
+        return jsonify({"error": f"Error procesando respuesta: {str(e)}"}), 502
 
 # def proxy_request(service_url, path):
 #     url = f"{service_url}/{path}"
