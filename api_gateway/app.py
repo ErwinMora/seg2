@@ -1,10 +1,11 @@
 from flask import Flask, request, jsonify, Response
 from flask_cors import CORS
+from flask import make_response
 import requests
 import os
 from dotenv import load_dotenv
 from middleware.logger_hybrid import before_request, after_request
-from middleware.rate_limit import limiter
+#from middleware.rate_limit import limiter
 
 load_dotenv()
 
@@ -24,7 +25,12 @@ CORS(app, resources={r"/*": {"origins": FRONTEND_URL}}, supports_credentials=Tru
 # Middleware
 def before_request_wrapper():
     if request.method == "OPTIONS":
-        return Response(status=200)
+        response = make_response("", 200)
+        response.headers['Access-Control-Allow-Origin'] = FRONTEND_URL
+        response.headers['Access-Control-Allow-Methods'] = "GET, POST, PUT, DELETE, OPTIONS"
+        response.headers['Access-Control-Allow-Headers'] = "Content-Type, Authorization"
+        response.headers['Access-Control-Allow-Credentials'] = "true"
+        return response
     return before_request()
 
 app.before_request(before_request_wrapper)
