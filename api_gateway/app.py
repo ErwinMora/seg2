@@ -37,26 +37,39 @@ app.before_request(before_request_wrapper)
 app.after_request(after_request)
 
 # Proxy para microservicios
+from flask import request, Response, jsonify
+import requests
+
 def proxy_request(service_url, path):
     url = f"{service_url}/{path}"
     headers = {key: value for key, value in request.headers if key.lower() != 'host'}
-    data = request.get_json(silent=True) if request.is_json else None
 
     try:
+        # Obtener datos JSON solo para POST o PUT
+        if request.method in ['POST', 'PUT']:
+            json_data = request.get_json()
+        else:
+            json_data = None
+
+        # Hacer la solicitud al servicio externo
         resp = requests.request(
             method=request.method,
             url=url,
             headers=headers,
-            json=data,
+            json=json_data,
             params=request.args
         )
+
+        # Construir la respuesta para devolver al cliente
         response = Response(resp.content, resp.status_code)
         for key, value in resp.headers.items():
-            if key.lower() != 'content-encoding':
-                response.headers[key] = value
+            response.headers[key] = value
+
         return response
+
     except requests.exceptions.RequestException as e:
         return jsonify({"error": f"Error al contactar con el servicio: {str(e)}"}), 502
+
 
 # Rutas proxy (solo métodos normales; OPTIONS se maneja globalmente)
 @app.route('/auth/<path:path>', methods=['GET', 'POST', 'PUT', 'DELETE'])
