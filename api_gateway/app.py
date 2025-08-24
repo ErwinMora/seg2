@@ -4,7 +4,7 @@ from flask import make_response
 import requests
 import os
 from dotenv import load_dotenv
-from middleware.logger_hybrid import before_request, after_request
+from middleware.logger_hybrid import before_request, after_request 
 #from middleware.rate_limit import limiter
 
 load_dotenv()
@@ -20,7 +20,7 @@ GRAPH_SERVICE_URL = os.getenv('GRAPH_SERVICE_URL')
 app = Flask(__name__)
 
 # CORS global: aceptar todo
-CORS(app, resources={r"/*": {"origins": FRONTEND_URL}}, supports_credentials=True)
+CORS(app, origins=[FRONTEND_URL], supports_credentials=True)
 
 # Middleware
 def before_request_wrapper():
@@ -40,9 +40,9 @@ app.after_request(after_request)
 def proxy_request(service_url, path):
     url = f"{service_url}/{path}"
     headers = {key: value for key, value in request.headers if key.lower() != 'host'}
-    
-    if request.is_json:
-        data = request.get_json()
+    data = request.get_json(silent=True) if request.is_json else None
+
+    try:
         resp = requests.request(
             method=request.method,
             url=url,
@@ -50,59 +50,13 @@ def proxy_request(service_url, path):
             json=data,
             params=request.args
         )
-    else:
-        resp = requests.request(
-            method=request.method,
-            url=url,
-            headers=headers,
-            data=request.data,
-            params=request.args
-        )
-
-    try:
-        if 'application/json' in resp.headers.get('content-type', ''):
-            response = Response(
-                resp.text, 
-                resp.status_code,
-                content_type='application/json; charset=utf-8'
-            )
-        else:
-            response = Response(resp.content, resp.status_code)
-            
-        # Copiar headers excepto los problemáticos
+        response = Response(resp.content, resp.status_code)
         for key, value in resp.headers.items():
-            if key.lower() not in ['content-encoding', 'transfer-encoding', 'content-length']:
+            if key.lower() != 'content-encoding':
                 response.headers[key] = value
-                
-        # Asegurar CORS headers
-        response.headers['Access-Control-Allow-Origin'] = FRONTEND_URL
-        response.headers['Access-Control-Allow-Credentials'] = 'true'
-        
         return response
-        
-    except Exception as e:
-        return jsonify({"error": f"Error procesando respuesta: {str(e)}"}), 502
-
-# def proxy_request(service_url, path):
-#     url = f"{service_url}/{path}"
-#     headers = {key: value for key, value in request.headers if key.lower() != 'host'}
-#     data = request.get_json(silent=True) if request.is_json else None
-# 
-#     try:
-#         resp = requests.request(
-#             method=request.method,
-#             url=url,
-#             headers=headers,
-#             json=data,
-#             params=request.args
-#         )
-#         response = Response(resp.content, resp.status_code)
-#         for key, value in resp.headers.items():
-#             if key.lower() != 'content-encoding':
-#                 response.headers[key] = value
-#         return response
-#     except requests.exceptions.RequestException as e:
-#         return jsonify({"error": f"Error al contactar con el servicio: {str(e)}"}), 502
+    except requests.exceptions.RequestException as e:
+        return jsonify({"error": f"Error al contactar con el servicio: {str(e)}"}), 502
 
 # Rutas proxy (solo métodos normales; OPTIONS se maneja globalmente)
 @app.route('/auth/<path:path>', methods=['GET', 'POST', 'PUT', 'DELETE'])
