@@ -42,17 +42,30 @@ def get_user(user_id):
 @app.route('/users-create', methods=['POST'])
 def create_user():
     data = request.get_json()
-    if not data or not all(k in data for k in ['username', 'email', 'password']):
-        return jsonify({"error": "username, email y password son requeridos"}), 400
+    required_fields = ["username", "email", "password"]
 
-    users_col = get_collection()
+    # Validar campos requeridos
+    if not data or not all(field in data for field in required_fields):
+        return jsonify({"error": "Faltan campos requeridos: username, email y password"}), 400
+
+    users_col = get_collection() 
+
+    # Insertar usuario
     result = users_col.insert_one({
         "username": data["username"],
         "email": data["email"],
         "password": data["password"]
     })
+    data["_id"] = str(result.inserted_id)
 
-    return jsonify({ "status": 201, "msg": "Usuario creado exitosamente", "_id": str(result.inserted_id), "username": data["username"], "email": data["email"]}), 201
+    return jsonify({
+        "status": 201,
+        "msg": "Usuario creado exitosamente",
+        "_id": data["_id"],
+        "username": data["username"],
+        "email": data["email"]
+    }), 201
+
 
 @app.route('/users-update/<user_id>', methods=['PUT'])
 def update_user(user_id):
@@ -141,4 +154,18 @@ if __name__ == '__main__':
 #     return jsonify({"message": "Usuario eliminado"}), 200
 
 
+# @app.route('/users-create', methods=['POST'])
+# def create_user():
+#     data = request.get_json()
+#     if not data or not all(k in data for k in ['username', 'email', 'password']):
+#         return jsonify({"error": "username, email y password son requeridos"}), 400
+# 
+#     users_col = get_collection()
+#     result = users_col.insert_one({
+#         "username": data["username"],
+#         "email": data["email"],
+#         "password": data["password"]
+#     })
+
+#     return jsonify({ "status": 201, "msg": "Usuario creado exitosamente", "_id": str(result.inserted_id), "username": data["username"], "email": data["email"]}), 201
 
