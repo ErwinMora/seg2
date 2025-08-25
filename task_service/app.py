@@ -70,7 +70,7 @@ def update_task(task_id):
 
 @app.route('/tasks-delete/<task_id>', methods=['DELETE'])
 def delete_task(task_id):
-    tasks_col = get_collection()  # ✅ Sin parámetros
+    tasks_col = get_collection()
 
     try:
         task_id = task_id.strip()

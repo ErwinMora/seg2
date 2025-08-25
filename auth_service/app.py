@@ -22,14 +22,14 @@ CORS(app, origins=[FRONTEND_URL],
 @app.route('/register', methods=['POST'])
 def register(): 
     data = request.get_json()
-    if not data or not data.get('username') or not data.get('password'):
+    if not data or not data.get('username') or not data.get('email') or not data.get('password'):
         return jsonify({
             "status": 400,
             "error": "El usuario no ingresó todos los datos."
         }), 400
 
     users_col = get_collection()
-    if users_col.find_one({"username": data["username"]}):
+    if users_col.find_one({"username": data["username"], "email": data["email"]}):
         return jsonify({
             "status": 400,
             "error": "El usuario ya existe."
@@ -40,7 +40,8 @@ def register():
     try:
         users_col.insert_one({
             "username": data['username'],
-            "password": pass_register.decode('utf-8')  # Guardamos como string
+            "email": data['email'],
+            "password": pass_register.decode('utf-8') 
         })
         return jsonify({
             'status': 201,

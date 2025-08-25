@@ -1,3 +1,4 @@
+from http.client import InvalidURL
 from flask import Flask, jsonify, request
 from db import init_db, get_collection
 from dotenv import load_dotenv
@@ -12,14 +13,20 @@ PORT = int(os.getenv('PORT'))
 init_db()
 
 
-@app.route('/users', methods=['GET'])
+@app.route('/users-get', methods=['GET'])
 
 def get_users():
     users_col = get_collection()
-    users = list(users_col.find({}, {"username": 1}))
+    
+    users = list(users_col.find({}, {"username": 1, "email": 1}))
+    
     for user in users:
         user["_id"] = str(user["_id"])
-    return jsonify({"users": users}), 200
+    
+    return jsonify({
+        "status": 200,
+        "users": users
+    }), 200
 
 
 @app.route('/users/<user_id>', methods=['GET'])
@@ -32,52 +39,106 @@ def get_user(user_id):
     return jsonify({"user": user}), 200
 
 
-@app.route('/users', methods=['POST'])
+@app.route('/users-create', methods=['POST'])
 def create_user():
     data = request.get_json()
-    if not data or not all(k in data for k in ['username', 'password']):
-        return jsonify({"error": "username y password son requeridos"}), 400
+    if not data or not all(k in data for k in ['username', 'email', 'password']):
+        return jsonify({"error": "username, email y password son requeridos"}), 400
 
     users_col = get_collection()
     result = users_col.insert_one({
         "username": data["username"],
+        "email": data["email"],
         "password": data["password"]
     })
 
-    return jsonify({
-        "_id": str(result.inserted_id),
-        "username": data["username"]
-    }), 201
+    return jsonify({ "status": 201, "msg": "Usuario creado exitosamente", "_id": str(result.inserted_id), "username": data["username"], "email": data["email"]}), 201
 
-
-@app.route('/users/<user_id>', methods=['PUT'])
+@app.route('/users-update/<user_id>', methods=['PUT'])
 def update_user(user_id):
-    data = request.get_json()
-    users_col = get_collection()
-    user = users_col.find_one({"_id": ObjectId(user_id)})
-    if not user:
-        return jsonify({"error": "Usuario no encontrado"}), 404
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({"status": 400, "error": "No se recibió JSON válido"}), 400
 
-    update_data = {
-        "username": data.get("username", user["username"]),
-        "password": data.get("password", user["password"])
-    }
+        try:
+            obj_id = ObjectId(user_id)
+        except InvalidURL:
+            return jsonify({"status": 400, "error": "ID de usuario inválido"}), 400
 
-    users_col.update_one({"_id": ObjectId(user_id)}, {"$set": update_data})
+        users_col = get_collection()
+        user = users_col.find_one({"_id": obj_id})
+        if not user:
+            return jsonify({"status": 404, "error": "Usuario no encontrado"}), 404
 
-    return jsonify({"message": "Usuario actualizado"}), 200
+        update_data = {
+            "username": data.get("username", user.get("username")),
+            "email": data.get("email", user.get("email"))
+        }
+
+        users_col.update_one({"_id": obj_id}, {"$set": update_data})
+
+        return jsonify({"status": 200, "message": "Usuario actualizado"}), 200
+
+    except Exception as e:
+        print(f"Error al actualizar usuario: {e}")  # Para la consola del backend
+        return jsonify({"status": 500, "error": "Error interno del servidor"}), 500
 
 
-@app.route('/users/<user_id>', methods=['DELETE'])
+@app.route('/users-delete/<user_id>', methods=['DELETE'])
 def delete_user(user_id):
     users_col = get_collection()
-    user = users_col.find_one({"_id": ObjectId(user_id)})
-    if not user:
-        return jsonify({"error": "Usuario no encontrado"}), 404
+    try:
+        user_id = user_id.strip()
 
-    users_col.delete_one({"_id": ObjectId(user_id)})
-    return jsonify({"message": "Usuario eliminado"}), 200
+        if not ObjectId.is_valid(user_id):
+            return jsonify({"status": 400, "error": "ID de usuario inválido"}), 400
 
+        result = users_col.delete_one({"_id": ObjectId(user_id)})
+
+        if result.deleted_count == 0:
+            return jsonify({"status": 404, "error": "Usuario no encontrado"}), 404
+
+        return jsonify({"status": 200, "message": "Usuario eliminado"}), 200
+
+    except Exception as e:
+        import traceback
+        print(traceback.format_exc())
+        return jsonify({"status": 500, "error": f"Error al eliminar: {e}"}), 500
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=PORT)
+
+
+
+
+#@app.route('/users-update/<user_id>', methods=['PUT'])
+#def update_user(user_id):
+#    data = request.get_json()
+#    users_col = get_collection()
+#    user = users_col.find_one({"_id": ObjectId(user_id)})
+#    if not user:
+#        return jsonify({"status": 404,"error": "Usuario no encontrado"}), 404
+
+#    update_data = {
+#        "username": data.get("username", user["username"]),
+#        "email": data.get("email", user["email"])
+#    }
+
+#    users_col.update_one({"_id": ObjectId(user_id)}, {"$set": update_data})
+
+#    return jsonify({"status": 200,"message": "Usuario actualizado"}), 200
+
+
+# @app.route('/users-delete/<user_id>', methods=['DELETE'])
+# def delete_user(user_id):
+#     users_col = get_collection()
+#     user = users_col.find_one({"_id": ObjectId(user_id)})
+#     if not user:
+#         return jsonify({"error": "Usuario no encontrado"}), 404
+# 
+#     users_col.delete_one({"_id": ObjectId(user_id)})
+#     return jsonify({"message": "Usuario eliminado"}), 200
+
+
+

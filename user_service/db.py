@@ -21,9 +21,8 @@ def init_db():
     # --- Insertar usuarios de prueba si no existen ---
     if collection.count_documents({}) == 0:
         collection.insert_many([
-            {"username": "Erwin", "password": "1234"},
-            {"username": "bob", "password": "abcd"},
-            {"username": "carol", "password": "password"}
+            {"username": "Erwin", "email": "erwin@email.com", "password": "1234"},
+            {"username": "bob", "email": "bob@email.com", "password": "abcd"}
         ])
         print("Usuarios de prueba insertados en MongoDB.")
 
