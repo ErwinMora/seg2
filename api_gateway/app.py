@@ -47,7 +47,7 @@ def proxy_request(service_url, path):
 
     try:
         # Obtener datos JSON solo para POST o PUT
-        if request.method in ['POST', 'PUT']:
+        if request.method in ['POST', 'PUT', 'DELETE', 'GET']:
             json_data = request.get_json()
         else:
             json_data = None
