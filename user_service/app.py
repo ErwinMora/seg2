@@ -14,7 +14,6 @@ init_db()
 
 
 @app.route('/users-get', methods=['GET'])
-
 def get_users():
     users_col = get_collection()
     
