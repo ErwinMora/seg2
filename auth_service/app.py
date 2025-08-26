@@ -20,7 +20,7 @@ CORS(app, origins=[FRONTEND_URL], supports_credentials=True)
 @app.route('/register', methods=['POST'])
 def register(): 
     data = request.get_json()
-    if not data or not data.get('username') or not data.get('email') or not data.get('password'):
+    if not data or not data.get('username') or not data.get('email') or not data.get('password'): 
         return jsonify({
             "status": 400,
             "error": "El usuario no ingresó todos los datos."
