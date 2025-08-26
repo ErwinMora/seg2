@@ -5,6 +5,7 @@ from bson import ObjectId
 from bson.errors import InvalidId
 import os
 from utils.jwt_utils import decode_token
+from auth_service.auth import token_required
 
 app = Flask(__name__) 
 
@@ -23,21 +24,13 @@ def get_tasks():
     return jsonify({"status": 200, "tasks": tasks}), 200
 
 @app.route('/tasks-get-user', methods=['GET'])
-def get_tasks_user():
-    auth_header = request.headers.get("Authorization")
-    if not auth_header or not auth_header.startswith("Bearer "):
-        return jsonify({"status": 401, "error": "Token requerido"}), 401
-
-    token = auth_header.split(" ")[1]
-    user_data = decode_token(token)
-    if not user_data:
-        return jsonify({"status": 401, "error": "Token inválido o expirado"}), 401
-
+@token_required
+def get_tasks_user(current_user):
     tasks_col = get_collection()
 
     tasks = list(tasks_col.find({
         "isalive": 1,
-        "username": user_data["username"]
+        "username": current_user
     }))
 
     for task in tasks:
