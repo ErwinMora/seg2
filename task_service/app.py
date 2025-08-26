@@ -171,5 +171,22 @@ def get_tasks_user():
     for task in tasks:
         task["_id"] = str(task["_id"])
 
+<<<<<<< HEAD
     return jsonify({"status": 200, "tasks": tasks}), 200
 """
+=======
+    return jsonify({"status": 200, "message": "Tarea actualizada"}), 200
+
+
+@app.route('/tasks-delete/<task_id>', methods=['DELETE'])
+def delete_task(task_id):
+    from bson import ObjectId
+    tasks_col = get_collection()
+    task = tasks_col.find_one({"_id": ObjectId(task_id)})
+    if not task:
+        return jsonify({"error": "Tarea no encontrada"}), 404
+
+    tasks_col.delete_one({"_id": ObjectId(task_id)})
+    return jsonify({"status": 200, "message": "Tarea eliminada"}), 200
+"""
+>>>>>>> 409edae0ced678464a1c543922993c6cb6f55283
