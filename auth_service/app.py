@@ -27,7 +27,7 @@ def register():
         }), 400
 
     users_col = get_collection()
-    if users_col.find_one({"username": data["username"], "email": data["email"]}):
+    if users_col.find_one({"username": data["username"], "email": data["email"]}): 
         return jsonify({
             "status": 400,
             "error": "El usuario ya existe."
