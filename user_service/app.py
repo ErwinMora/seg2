@@ -5,6 +5,8 @@ from dotenv import load_dotenv
 import os
 from bson import ObjectId
 from encript import hashed_pass
+from bson.errors import InvalidId
+from cryptography.fernet import Fernet
 
 app = Flask(__name__)
 
@@ -13,12 +15,15 @@ PORT = int(os.getenv('PORT'))
 
 init_db()
 
+key = Fernet.generate_key()
+cipher = Fernet(key)
+
 
 @app.route('/users-get', methods=['GET'])
 def get_users():
     users_col = get_collection()
     
-    users = list(users_col.find({}, {"username": 1, "email": 1}))
+    users = list(users_col.find({}, {"username": 1, "email": 1, "role": 1}))
     
     for user in users:
         user["_id"] = str(user["_id"])
@@ -42,7 +47,7 @@ def get_user(user_id):
 @app.route('/users-create', methods=['POST'])
 def create_user():
     data = request.get_json()
-    required_fields = ["username", "email", "password"]
+    required_fields = ["username", "email", "role", "password"]
 
     # Validar campos requeridos
     if not data or not all(field in data for field in required_fields):
@@ -56,6 +61,7 @@ def create_user():
     result = users_col.insert_one({
         "username": data["username"],
         "email": data["email"],
+        "role": data["role"],
         "password": hashed_password.decode('utf-8') 
     })
     data["_id"] = str(result.inserted_id)
@@ -65,7 +71,8 @@ def create_user():
         "msg": "Usuario creado exitosamente",
         "_id": data["_id"],
         "username": data["username"],
-        "email": data["email"]
+        "email": data["email"],
+        "role": data["role"]
     }), 201
 
 @app.route('/users-update/<user_id>', methods=['PUT'])
@@ -87,7 +94,8 @@ def update_user(user_id):
 
         update_data = {
             "username": data.get("username", user.get("username")),
-            "email": data.get("email", user.get("email"))
+            "email": data.get("email", user.get("email")),
+            "role": data.get("role", user.get("role")),
         }
 
         users_col.update_one({"_id": obj_id}, {"$set": update_data})

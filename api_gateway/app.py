@@ -5,7 +5,7 @@ import requests
 import os
 from dotenv import load_dotenv
 from middleware.logger_hybrid import before_request, after_request 
-from middleware.rate_limit import limiter
+from middleware.rate_limit import limiter 
 
 load_dotenv()
 
@@ -19,11 +19,9 @@ GRAPH_SERVICE_URL = os.getenv('GRAPH_SERVICE_URL')
 
 app = Flask(__name__)
 
-# CORS global: aceptar todo
 CORS(app, origins=[FRONTEND_URL], supports_credentials=True)
 limiter(app)
 
-# Middleware
 def before_request_wrapper():
     if request.method == "OPTIONS":
         response = make_response("", 200)
