@@ -25,7 +25,7 @@ def get_tasks():
 @app.route('/tasks-get-user', methods=['GET'])
 def get_tasks_user():
     auth_header = request.headers.get("Authorization")
-    if not auth_header or not auth_header.startswith("Bearer "):
+    if not auth_header or not auth_header.startswith("Bearer"):
         return jsonify({"status": 401, "error": "Token requerido"}), 401
 
     token = auth_header.split(" ")[1]
