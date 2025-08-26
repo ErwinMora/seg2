@@ -5,7 +5,7 @@ from bson import ObjectId
 from bson.errors import InvalidId
 import os
 from utils.jwt_utils import decode_token
-from auth_service.auth import token_required
+#from auth_service.auth import token_required
 
 app = Flask(__name__) 
 
@@ -24,7 +24,7 @@ def get_tasks():
     return jsonify({"status": 200, "tasks": tasks}), 200
 
 @app.route('/tasks-get-user', methods=['GET'])
-@token_required
+#@token_required
 def get_tasks_user(current_user):
     tasks_col = get_collection()
 
