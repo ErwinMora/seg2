@@ -36,7 +36,7 @@ def get_tasks_user(current_user):
     for task in tasks:
         task["_id"] = str(task["_id"])
 
-    return jsonify({"status": 200, "tasks": tasks}), 20
+    return jsonify({"status": 200, "tasks": tasks}), 200
 
 
 @app.route('/tasks/<task_id>', methods=['GET'])
