@@ -4,6 +4,7 @@ from db import init_db, get_collection
 from dotenv import load_dotenv
 import os
 from bson import ObjectId
+from encript import hashed_pass
 
 app = Flask(__name__)
 
@@ -49,11 +50,13 @@ def create_user():
 
     users_col = get_collection() 
 
-    # Insertar usuario
+    hashed_password = hashed_pass(data["password"])
+
+    # Insertar usuario con contraseña encriptada
     result = users_col.insert_one({
         "username": data["username"],
         "email": data["email"],
-        "password": data["password"]
+        "password": hashed_password.decode('utf-8') 
     })
     data["_id"] = str(result.inserted_id)
 
@@ -64,7 +67,6 @@ def create_user():
         "username": data["username"],
         "email": data["email"]
     }), 201
-
 
 @app.route('/users-update/<user_id>', methods=['PUT'])
 def update_user(user_id):
