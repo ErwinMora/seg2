@@ -22,6 +22,7 @@ def get_tasks():
         task["_id"] = str(task["_id"]) 
     return jsonify({"status": 200, "tasks": tasks}), 200
 
+
 @app.route('/tasks-get-user', methods=['GET'])
 def get_tasks_user():
     auth_header = request.headers.get("Authorization")
@@ -44,6 +45,10 @@ def get_tasks_user():
         task["_id"] = str(task["_id"])
 
     return jsonify({"status": 200, "tasks": tasks}), 200
+
+
+
+
 
 @app.route('/tasks/<task_id>', methods=['GET'])
 def get_task(task_id):
@@ -130,47 +135,27 @@ def delete_task(task_id):
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=PORT)
 
-
 """
-@app.route('/tasks-create', methods=['POST'])
-def create_task():
-    data = request.get_json()
-    required_fields = ["name", "description", "created_at", "dead_line", "status"]
-    if not data or not all(field in data for field in required_fields):
-        return jsonify({"error": "Faltan campos requeridos"}), 400
+@app.route('/tasks-get-user', methods=['GET'])
+def get_tasks_user():
+    auth_header = request.headers.get("Authorization")
+    if not auth_header or not auth_header.startswith("Bearer"):
+        return jsonify({"status": 401, "error": "Token requerido"}), 401
+
+    token = auth_header.split(" ")[1]
+    user_data = decode_token(token)
+    if not user_data:
+        return jsonify({"status": 401, "error": "Token inválido o expirado"}), 401
 
     tasks_col = get_collection()
-    data["isalive"] = data.get("isalive", 1)
 
-    result = tasks_col.insert_one(data)
-    data["_id"] = str(result.inserted_id)
+    tasks = list(tasks_col.find({
+        "isalive": 1,
+        "username": user_data["username"]
+    }))
 
-    return jsonify(data), 201
+    for task in tasks:
+        task["_id"] = str(task["_id"])
 
-@app.route('/tasks-update/<task_id>', methods=['PUT'])
-def update_task(task_id):
-    from bson import ObjectId
-    data = request.get_json()
-    tasks_col = get_collection()
-
-    task = tasks_col.find_one({"_id": ObjectId(task_id)})
-    if not task:
-        return jsonify({"error": "Tarea no encontrada"}), 404
-
-    update_data = {**task, **data}
-    tasks_col.update_one({"_id": ObjectId(task_id)}, {"$set": update_data})
-
-    return jsonify({"status": 200, "message": "Tarea actualizada"}), 200
-
-
-@app.route('/tasks-delete/<task_id>', methods=['DELETE'])
-def delete_task(task_id):
-    from bson import ObjectId
-    tasks_col = get_collection()
-    task = tasks_col.find_one({"_id": ObjectId(task_id)})
-    if not task:
-        return jsonify({"error": "Tarea no encontrada"}), 404
-
-    tasks_col.delete_one({"_id": ObjectId(task_id)})
-    return jsonify({"status": 200, "message": "Tarea eliminada"}), 200
+    return jsonify({"status": 200, "tasks": tasks}), 200
 """

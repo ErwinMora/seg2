@@ -12,7 +12,6 @@ def decode_token(token: str):
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         return {
-            "id": payload.get("id"),
             "username": payload.get("username"),
             "exp": payload.get("exp")
         }
