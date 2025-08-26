@@ -5,7 +5,6 @@ from bson import ObjectId
 from bson.errors import InvalidId
 import os
 from utils.jwt_utils import decode_token
-from auth_service.auth import token_required
 
 app = Flask(__name__) 
 
@@ -24,7 +23,6 @@ def get_tasks():
 
 """
 @app.route('/tasks-get-user', methods=['GET'])
-@token_required
 def get_tasks_user(current_user):
     tasks_col = get_collection()
 
@@ -137,4 +135,4 @@ def delete_task(task_id):
 
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=PORT)  
+    app.run(host='0.0.0.0', port=PORT)
